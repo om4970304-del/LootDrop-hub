@@ -1,0 +1,1290 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LootDrop Hub — Redeem Code Donation & Claimation</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #060913;
+      color: #f8fafc;
+      background-image:
+        radial-gradient(circle at 12% 15%, rgba(16, 185, 129, 0.08), transparent 38%),
+        radial-gradient(circle at 88% 12%, rgba(99, 102, 241, 0.10), transparent 40%);
+    }
+    .font-mono-code {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .glass-card {
+      background: rgba(15, 23, 42, 0.78);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(51, 65, 85, 0.55);
+    }
+    /* Custom scrollbar for filter pills */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-emerald-500 selection:text-slate-950">
+
+  <!-- Toast Notification Banner -->
+  <div id="toast-container" class="fixed top-4 right-4 z-[100] flex flex-col gap-2 max-w-xs sm:max-w-sm pointer-events-none"></div>
+
+  <!-- Top Navigation Header -->
+  <header class="sticky top-0 z-40 glass-card border-b border-slate-800/80">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <!-- Brand Logo -->
+      <div class="flex items-center gap-2.5">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-indigo-600 flex items-center justify-center text-white font-black text-lg shadow-lg shadow-emerald-500/20">
+          🎁
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-black tracking-tight text-white leading-tight">
+            LootDrop <span class="text-emerald-400">Hub</span>
+          </h1>
+          <p class="text-[11px] text-slate-400 hidden sm:block">Community Redeem Code Vault</p>
+        </div>
+      </div>
+
+      <!-- Desktop Navigation Tabs -->
+      <nav aria-label="Main Page Navigation" class="hidden sm:flex items-center gap-2 bg-slate-900/90 p-1.5 rounded-2xl border border-slate-800">
+        <button
+          id="nav-claim-btn"
+          onclick="switchPage('claim')"
+          class="px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 bg-emerald-600 text-white shadow-md"
+        >
+          <span>🎁 Claimation Page</span>
+          <span id="nav-claim-badge" class="px-1.5 py-0.5 rounded-full text-[10px] bg-black/25">🔒</span>
+        </button>
+        <button
+          id="nav-donate-btn"
+          onclick="switchPage('donate')"
+          class="px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 text-slate-300 hover:text-white hover:bg-slate-800"
+        >
+          <span>➕ Donation Page</span>
+          <span id="nav-donate-badge" class="px-1.5 py-0.5 rounded-full text-[10px] bg-emerald-500/25 text-emerald-300">OPEN</span>
+        </button>
+      </nav>
+
+      <!-- Dedicated Owner Access Button & Sync Status -->
+      <div class="flex items-center gap-2">
+        <button
+          id="owner-access-btn"
+          onclick="openOwnerModal()"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-extrabold bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-400/50 transition shadow-lg shadow-emerald-500/10 active:scale-95"
+          title="Enter Owner PIN to Open or Close Claimation / Donation Pages"
+        >
+          <span class="text-sm leading-none">✅</span>
+          <span>Owner Access</span>
+        </button>
+
+        <span id="sync-badge" class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[11px] font-medium bg-slate-900/90 text-slate-300 border border-slate-800">
+          <span id="sync-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+          <span id="sync-text">Syncing...</span>
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 pt-5 pb-24 sm:py-7 space-y-6">
+
+    <!-- Live Status & Quick Switcher Banner -->
+    <section class="glass-card rounded-2xl p-4 sm:p-5 border border-slate-700/60 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <div class="space-y-1.5">
+        <div class="flex flex-wrap items-center gap-2 text-xs font-bold">
+          <span id="banner-claim-pill" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-rose-500/15 text-rose-300 border border-rose-500/30">
+            🔒 Claimation: CLOSED
+          </span>
+          <span id="banner-donate-pill" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+            🟢 Donation: OPEN
+          </span>
+        </div>
+        <h2 class="text-base sm:text-lg font-extrabold text-white">
+          Redeem Code Donation & Claimation Control Center
+        </h2>
+        <p class="text-xs text-slate-400">
+          Click <strong class="text-emerald-300">✅ Owner Access</strong> anytime and enter your PIN to independently Open or Close either page.
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+        <button
+          onclick="switchPage('claim')"
+          class="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-white transition text-center"
+        >
+          🎁 Claimation Page
+        </button>
+        <button
+          onclick="switchPage('donate')"
+          class="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-bold text-white shadow-lg shadow-indigo-600/20 transition text-center"
+        >
+          ➕ Donation Page
+        </button>
+        <button
+          onclick="openOwnerModal()"
+          class="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-black shadow-lg shadow-emerald-500/20 transition flex items-center justify-center gap-1.5"
+        >
+          <span>✅</span>
+          <span>Unlock / Manage Pages</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Live Metrics Bar -->
+    <section class="grid grid-cols-3 gap-3">
+      <div class="glass-card rounded-2xl p-3.5 sm:p-4 text-center">
+        <p class="text-[11px] uppercase tracking-wider font-semibold text-slate-400">Total Drops</p>
+        <p id="stat-total" class="text-xl sm:text-2xl font-black text-white mt-0.5">0</p>
+      </div>
+      <div class="glass-card rounded-2xl p-3.5 sm:p-4 text-center border-emerald-500/20">
+        <p class="text-[11px] uppercase tracking-wider font-semibold text-emerald-400">Available</p>
+        <p id="stat-available" class="text-xl sm:text-2xl font-black text-emerald-400 mt-0.5">0</p>
+      </div>
+      <div class="glass-card rounded-2xl p-3.5 sm:p-4 text-center">
+        <p class="text-[11px] uppercase tracking-wider font-semibold text-slate-400">Claimed</p>
+        <p id="stat-claimed" class="text-xl sm:text-2xl font-black text-slate-300 mt-0.5">0</p>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- PAGE 1: CLAIMATION PAGE (Redeem Codes Vault)              -->
+    <!-- ========================================================= -->
+    <section id="page-claim" class="space-y-4">
+
+      <!-- LOCKED VIEW FOR CLAIMATION PAGE -->
+      <div id="claim-locked-view" class="glass-card rounded-3xl p-8 sm:p-12 border border-rose-500/35 text-center space-y-5">
+        <div class="w-16 h-16 mx-auto rounded-2xl bg-rose-500/15 border border-rose-500/35 text-rose-400 flex items-center justify-center text-3xl shadow-lg shadow-rose-500/10">
+          🔒
+        </div>
+        <div class="space-y-2 max-w-lg mx-auto">
+          <span class="inline-block px-3 py-1 rounded-full text-[11px] font-extrabold uppercase tracking-wider bg-rose-500/20 text-rose-300 border border-rose-500/30">
+            Claimation Page Locked
+          </span>
+          <h3 class="text-xl sm:text-2xl font-black text-white">
+            Claimation Page is Currently Closed
+          </h3>
+          <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+            All donated redeem codes are safely protected until the Owner unlocks this page. Enter the Owner PIN to open the Claimation Page right now.
+          </p>
+        </div>
+
+        <div class="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
+          <button
+            onclick="openOwnerModal('claim')"
+            class="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs sm:text-sm font-black shadow-lg shadow-emerald-500/25 transition flex items-center justify-center gap-2 active:scale-95"
+          >
+            <span class="text-base leading-none">✅</span>
+            <span>Enter PIN to Open Claimation Page</span>
+          </button>
+          <button
+            onclick="switchPage('donate')"
+            class="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs sm:text-sm font-bold text-white transition"
+          >
+            ➕ Go to Donation Page
+          </button>
+        </div>
+      </div>
+
+      <!-- UNLOCKED VIEW FOR CLAIMATION PAGE -->
+      <div id="claim-open-view" class="hidden space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h3 class="text-lg sm:text-xl font-black text-white flex items-center gap-2">
+              <span>🎁 Claimation Page — Live Redeem Codes</span>
+            </h3>
+            <p class="text-xs text-slate-400">Filter by platform, search rewards, and tap "Copy & Claim" to grab any active code.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button
+              onclick="openOwnerModal('claim')"
+              class="px-3.5 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/35 text-xs font-bold transition flex items-center gap-1.5"
+            >
+              <span>✅</span>
+              <span>Page Controls</span>
+            </button>
+            <button
+              onclick="switchPage('donate')"
+              class="px-3.5 py-2 rounded-xl bg-indigo-600/25 hover:bg-indigo-600/35 text-indigo-300 border border-indigo-500/35 text-xs font-bold transition"
+            >
+              Donate Code →
+            </button>
+          </div>
+        </div>
+
+        <!-- Search & Platform Filters -->
+        <div class="glass-card rounded-2xl p-3.5 sm:p-4 space-y-3">
+          <div class="flex flex-col md:flex-row gap-3">
+            <div class="relative flex-1">
+              <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z"/>
+              </svg>
+              <input
+                type="text"
+                id="search-input"
+                placeholder="Search by game, reward, donor name, or code..."
+                class="w-full rounded-xl bg-slate-950/90 border border-slate-700 pl-10 pr-4 py-2.5 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              />
+            </div>
+
+            <label class="inline-flex items-center gap-2 text-xs font-medium text-slate-300 cursor-pointer select-none px-2">
+              <input type="checkbox" id="hide-claimed-checkbox" class="rounded bg-slate-800 border-slate-600 text-emerald-500 focus:ring-emerald-500" />
+              <span>Hide Claimed Codes</span>
+            </label>
+          </div>
+
+          <!-- Platform Filter Pills -->
+          <div id="platform-filters" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
+            <button data-platform="All" class="filter-pill active px-3.5 py-1.5 rounded-xl text-xs font-bold bg-emerald-600 text-white whitespace-nowrap transition">All</button>
+            <button data-platform="Google Play" class="filter-pill px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-800/90 text-slate-300 hover:bg-slate-700 whitespace-nowrap transition">Google Play</button>
+            <button data-platform="Free Fire MAX" class="filter-pill px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-800/90 text-slate-300 hover:bg-slate-700 whitespace-nowrap transition">Free Fire MAX</button>
+            <button data-platform="BGMI" class="filter-pill px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-800/90 text-slate-300 hover:bg-slate-700 whitespace-nowrap transition">BGMI</button>
+            <button data-platform="Roblox" class="filter-pill px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-800/90 text-slate-300 hover:bg-slate-700 whitespace-nowrap transition">Roblox</button>
+            <button data-platform="Minecraft" class="filter-pill px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-800/90 text-slate-300 hover:bg-slate-700 whitespace-nowrap transition">Minecraft</button>
+            <button data-platform="Steam" class="filter-pill px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-800/90 text-slate-300 hover:bg-slate-700 whitespace-nowrap transition">Steam</button>
+            <button data-platform="Other" class="filter-pill px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-800/90 text-slate-300 hover:bg-slate-700 whitespace-nowrap transition">Other</button>
+          </div>
+        </div>
+
+        <!-- Redeem Codes Grid -->
+        <div id="codes-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- PAGE 2: DONATION PAGE (Submit Redeem Code)                -->
+    <!-- ========================================================= -->
+    <section id="page-donate" class="hidden space-y-4">
+
+      <!-- LOCKED VIEW FOR DONATION PAGE -->
+      <div id="donate-locked-view" class="hidden glass-card rounded-3xl p-8 sm:p-12 border border-rose-500/35 text-center space-y-5">
+        <div class="w-16 h-16 mx-auto rounded-2xl bg-rose-500/15 border border-rose-500/35 text-rose-400 flex items-center justify-center text-3xl shadow-lg shadow-rose-500/10">
+          🔒
+        </div>
+        <div class="space-y-2 max-w-lg mx-auto">
+          <span class="inline-block px-3 py-1 rounded-full text-[11px] font-extrabold uppercase tracking-wider bg-rose-500/20 text-rose-300 border border-rose-500/30">
+            Donation Page Locked
+          </span>
+          <h3 class="text-xl sm:text-2xl font-black text-white">
+            Donation Page is Currently Closed by Owner
+          </h3>
+          <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+            New code submissions are currently paused. Enter the Owner PIN to open the Donation Page immediately.
+          </p>
+        </div>
+
+        <div class="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
+          <button
+            onclick="openOwnerModal('donate')"
+            class="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs sm:text-sm font-black shadow-lg shadow-emerald-500/25 transition flex items-center justify-center gap-2 active:scale-95"
+          >
+            <span class="text-base leading-none">✅</span>
+            <span>Enter PIN to Open Donation Page</span>
+          </button>
+          <button
+            onclick="switchPage('claim')"
+            class="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs sm:text-sm font-bold text-white transition"
+          >
+            🎁 Go to Claimation Page
+          </button>
+        </div>
+      </div>
+
+      <!-- UNLOCKED VIEW FOR DONATION PAGE -->
+      <div id="donate-open-view" class="max-w-2xl mx-auto">
+        <div class="glass-card rounded-3xl p-6 sm:p-8 border border-indigo-500/30 space-y-6">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <span class="inline-block px-2.5 py-1 rounded-full text-[11px] font-bold bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 mb-2">
+                ➕ Community Drop Submission
+              </span>
+              <h3 class="text-xl sm:text-2xl font-black text-white">Donate a Redeem Code</h3>
+              <p class="text-xs sm:text-sm text-slate-400 mt-1">
+                Share unused gift cards, game vouchers, or promo codes with the community.
+              </p>
+            </div>
+            <button
+              onclick="openOwnerModal('donate')"
+              class="px-3 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/35 text-xs font-bold transition flex items-center gap-1 shrink-0"
+            >
+              <span>✅</span>
+              <span class="hidden sm:inline">Controls</span>
+            </button>
+          </div>
+
+          <form id="donation-form" class="space-y-4">
+            <!-- Platform Selector -->
+            <div>
+              <label for="donate-platform" class="block text-xs font-bold text-slate-300 mb-1.5">
+                Platform / Game *
+              </label>
+              <select
+                id="donate-platform"
+                required
+                class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3.5 py-3 text-xs sm:text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              >
+                <option value="Google Play">Google Play</option>
+                <option value="Free Fire MAX">Free Fire MAX</option>
+                <option value="BGMI">BGMI</option>
+                <option value="Roblox">Roblox</option>
+                <option value="Minecraft">Minecraft</option>
+                <option value="Steam">Steam</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+
+            <!-- Redeem Code Input -->
+            <div>
+              <label for="donate-code" class="block text-xs font-bold text-slate-300 mb-1.5">
+                Redeem Code *
+              </label>
+              <input
+                type="text"
+                id="donate-code"
+                required
+                maxlength="64"
+                placeholder="e.g. ABCD-1234-EFGH-5678"
+                class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3.5 py-3 text-sm font-mono-code uppercase tracking-wider text-emerald-300 placeholder-slate-600 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              />
+            </div>
+
+            <!-- Reward Description -->
+            <div>
+              <label for="donate-reward" class="block text-xs font-bold text-slate-300 mb-1.5">
+                Reward Description *
+              </label>
+              <input
+                type="text"
+                id="donate-reward"
+                required
+                maxlength="100"
+                placeholder="e.g. ₹100 Play Store Balance / 310 Diamonds / 400 Robux"
+                class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3.5 py-3 text-xs sm:text-sm text-white placeholder-slate-600 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              />
+            </div>
+
+            <!-- Donor Name -->
+            <div>
+              <label for="donate-donor" class="block text-xs font-bold text-slate-300 mb-1.5">
+                Your Name / Gamer Tag (Optional)
+              </label>
+              <input
+                type="text"
+                id="donate-donor"
+                maxlength="40"
+                placeholder="Anonymous Hero"
+                class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3.5 py-3 text-xs sm:text-sm text-white placeholder-slate-600 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              />
+            </div>
+
+            <button
+              type="submit"
+              id="donate-submit-btn"
+              class="w-full py-3.5 rounded-xl bg-gradient-to-r from-indigo-600 to-emerald-600 hover:from-indigo-500 hover:to-emerald-500 text-white font-black text-xs sm:text-sm shadow-lg shadow-indigo-600/25 transition active:scale-[0.99]"
+            >
+              🚀 Donate Redeem Code Now
+            </button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Mobile Bottom Navigation Bar -->
+  <nav aria-label="Mobile Bottom Navigation" class="sm:hidden fixed bottom-0 inset-x-0 z-40 glass-card border-t border-slate-800 px-3 py-2 grid grid-cols-3 gap-2">
+    <button
+      id="mob-claim-btn"
+      onclick="switchPage('claim')"
+      class="py-2.5 px-2 rounded-xl text-[11px] font-bold bg-emerald-600 text-white flex items-center justify-center gap-1"
+    >
+      <span>🎁 Claim</span>
+      <span id="mob-claim-badge" class="px-1.5 py-0.2 rounded-full text-[9px] bg-black/25">🔒</span>
+    </button>
+    <button
+      id="mob-donate-btn"
+      onclick="switchPage('donate')"
+      class="py-2.5 px-2 rounded-xl text-[11px] font-bold bg-slate-800 text-slate-300 flex items-center justify-center gap-1"
+    >
+      <span>➕ Donate</span>
+    </button>
+    <button
+      onclick="openOwnerModal()"
+      class="py-2.5 px-2 rounded-xl text-[11px] font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 flex items-center justify-center gap-1"
+    >
+      <span>✅ PIN</span>
+    </button>
+  </nav>
+
+  <!-- ========================================================= -->
+  <!-- OWNER CONTROL MODAL (✅ PIN & Selective Page Unlocking)    -->
+  <!-- ========================================================= -->
+  <div id="owner-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md">
+    <div class="glass-card w-full max-w-md rounded-3xl p-6 border border-emerald-500/40 shadow-2xl space-y-5 relative">
+
+      <!-- Modal Header -->
+      <div class="flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 flex items-center justify-center text-2xl">
+            ✅
+          </div>
+          <div>
+            <h3 class="text-base sm:text-lg font-black text-white">Owner Access & Page Control</h3>
+            <p class="text-xs text-slate-400">Unlock Claimation or Donation Page selectively</p>
+          </div>
+        </div>
+        <button
+          onclick="closeOwnerModal()"
+          class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-sm flex items-center justify-center transition"
+          aria-label="Close Modal"
+        >
+          ✕
+        </button>
+      </div>
+
+      <!-- STEP 1: PIN ENTRY -->
+      <div id="modal-pin-section" class="space-y-4">
+        <div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-3.5 text-xs text-slate-300 leading-relaxed">
+          Enter your Owner PIN to unlock control over both <strong class="text-emerald-300">Claimation Page</strong> and <strong class="text-indigo-300">Donation Page</strong>.
+        </div>
+
+        <div>
+          <label for="owner-pin-field" class="block text-xs font-bold text-slate-300 mb-1.5">
+            Enter Numeric PIN (Up to 20 digits)
+          </label>
+          <div class="relative">
+            <input
+              type="password"
+              inputmode="numeric"
+              pattern="[0-9]*"
+              maxlength="20"
+              id="owner-pin-field"
+              placeholder="Enter Owner PIN"
+              class="w-full rounded-xl bg-slate-950 border border-slate-700 pl-4 pr-16 py-3 text-base font-mono-code tracking-widest text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+            />
+            <button
+              type="button"
+              id="toggle-pin-visibility"
+              onclick="togglePinVisibility()"
+              class="absolute right-2.5 top-1/2 -translate-y-1/2 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-bold text-slate-300"
+            >
+              Show
+            </button>
+          </div>
+          <p id="pin-feedback-msg" class="hidden text-xs font-bold mt-2"></p>
+        </div>
+
+        <button
+          type="button"
+          onclick="verifyPinAndUnlock()"
+          class="w-full py-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs sm:text-sm shadow-lg shadow-emerald-500/25 transition flex items-center justify-center gap-2 active:scale-[0.99]"
+        >
+          <span>✅</span>
+          <span>Verify PIN & Choose Page to Unlock</span>
+        </button>
+      </div>
+
+      <!-- STEP 2: SELECTIVE PAGE UNLOCK / LOCK CONTROLS -->
+      <div id="modal-controls-section" class="hidden space-y-4">
+        <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-xs font-bold text-emerald-300">
+          <span>✅ Owner Verified — Choose which page(s) to Open/Close:</span>
+        </div>
+
+        <!-- Option 1: Claimation Page Card -->
+        <div class="rounded-2xl bg-slate-900/95 border border-slate-800 p-4 flex items-center justify-between gap-3">
+          <div class="space-y-0.5">
+            <div class="flex items-center gap-2">
+              <span class="text-base">🎁</span>
+              <h4 class="text-sm font-extrabold text-white">1. Claimation Page</h4>
+            </div>
+            <p class="text-[11px] text-slate-400">Redeem Codes Feed & Claiming</p>
+            <p id="ctrl-claim-status" class="text-[11px] font-extrabold text-rose-400 pt-0.5">Status: CLOSED</p>
+          </div>
+          <button
+            type="button"
+            id="toggle-claim-btn"
+            onclick="toggleSinglePage('claim')"
+            class="px-4 py-2.5 rounded-xl text-xs font-black transition shadow-md shrink-0 bg-emerald-600 hover:bg-emerald-500 text-white"
+          >
+            OPEN NOW
+          </button>
+        </div>
+
+        <!-- Option 2: Donation Page Card -->
+        <div class="rounded-2xl bg-slate-900/95 border border-slate-800 p-4 flex items-center justify-between gap-3">
+          <div class="space-y-0.5">
+            <div class="flex items-center gap-2">
+              <span class="text-base">➕</span>
+              <h4 class="text-sm font-extrabold text-white">2. Donation Page</h4>
+            </div>
+            <p class="text-[11px] text-slate-400">Submit & Donate Redeem Codes</p>
+            <p id="ctrl-donate-status" class="text-[11px] font-extrabold text-emerald-400 pt-0.5">Status: OPEN</p>
+          </div>
+          <button
+            type="button"
+            id="toggle-donate-btn"
+            onclick="toggleSinglePage('donate')"
+            class="px-4 py-2.5 rounded-xl text-xs font-black transition shadow-md shrink-0 bg-rose-600 hover:bg-rose-500 text-white"
+          >
+            CLOSE NOW
+          </button>
+        </div>
+
+        <!-- Quick Convenience Actions: Open Both / Close Both -->
+        <div class="grid grid-cols-2 gap-2.5 pt-1">
+          <button
+            type="button"
+            onclick="setBothPages(true)"
+            class="py-2.5 px-3 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 text-xs font-extrabold transition"
+          >
+            🔓 Open Both Pages
+          </button>
+          <button
+            type="button"
+            onclick="setBothPages(false)"
+            class="py-2.5 px-3 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-rose-300 text-xs font-extrabold transition"
+          >
+            🔒 Close Both Pages
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Application Script (Firebase + Instant Offline/Local Fallback) -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore,
+      collection,
+      doc,
+      addDoc,
+      setDoc,
+      updateDoc,
+      onSnapshot,
+      getDocs
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // Constants & Safe Local Storage Keys
+    const MASTER_PIN = '300678190705';
+    const LS_SETTINGS_KEY = 'lootdrop_hub_page_controls_v2';
+    const LS_CODES_KEY = 'lootdrop_hub_local_codes_v2';
+
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+    const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+
+    // Default Initial Seed Data (used if offline or empty collection)
+    const DEFAULT_CODES = [
+      {
+        id: 'demo-1',
+        platform: 'Google Play',
+        code: 'GP9X-774K-M2LP-901Z',
+        reward: '₹100 Google Play Gift Card',
+        donor: 'Aarav_OP',
+        status: 'available',
+        createdAt: Date.now() - 3600000
+      },
+      {
+        id: 'demo-2',
+        platform: 'Free Fire MAX',
+        code: 'FFMC-8821-DIAM-440X',
+        reward: '310 Diamonds + Gun Skin Crate',
+        donor: 'RudraGaming',
+        status: 'available',
+        createdAt: Date.now() - 7200000
+      },
+      {
+        id: 'demo-3',
+        platform: 'BGMI',
+        code: 'BGMI-UC60-9912-KR88',
+        reward: '60 UC Voucher Pack',
+        donor: 'SniperPro',
+        status: 'claimed',
+        createdAt: Date.now() - 10800000
+      },
+      {
+        id: 'demo-4',
+        platform: 'Roblox',
+        code: 'RBLX-400R-7731-STAR',
+        reward: '400 Robux Digital Code',
+        donor: 'BlockBuilder',
+        status: 'available',
+        createdAt: Date.now() - 14400000
+      }
+    ];
+
+    // Safe Storage Helper (works even if sandboxed iframe blocks localStorage)
+    const safeStorage = {
+      get(key) {
+        try {
+          return window.localStorage.getItem(key);
+        } catch (e) {
+          return null;
+        }
+      },
+      set(key, val) {
+        try {
+          window.localStorage.setItem(key, val);
+        } catch (e) {
+          // Ignore storage quota / sandbox restrictions silently
+        }
+      }
+    };
+
+    // Load initial control state (Default: Claimation CLOSED = false, Donation OPEN = true)
+    function loadSavedControls() {
+      const raw = safeStorage.get(LS_SETTINGS_KEY);
+      if (raw) {
+        try {
+          const parsed = JSON.parse(raw);
+          return {
+            isClaimationOpen: typeof parsed.isClaimationOpen === 'boolean' ? parsed.isClaimationOpen : false,
+            isDonationOpen: typeof parsed.isDonationOpen === 'boolean' ? parsed.isDonationOpen : true
+          };
+        } catch (e) {}
+      }
+      return { isClaimationOpen: false, isDonationOpen: true };
+    }
+
+    function loadSavedCodes() {
+      const raw = safeStorage.get(LS_CODES_KEY);
+      if (raw) {
+        try {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        } catch (e) {}
+      }
+      safeStorage.set(LS_CODES_KEY, JSON.stringify(DEFAULT_CODES));
+      return [...DEFAULT_CODES];
+    }
+
+    // Core Application State
+    const initialControls = loadSavedControls();
+    let state = {
+      isClaimationOpen: initialControls.isClaimationOpen,
+      isDonationOpen: initialControls.isDonationOpen,
+      isOwnerUnlocked: false,
+      requestedTargetPage: null, // 'claim' | 'donate' | null
+      activePage: 'claim',
+      selectedPlatform: 'All',
+      searchQuery: '',
+      hideClaimed: false,
+      codes: loadSavedCodes(),
+      firebaseReady: false
+    };
+
+    let db = null;
+    let auth = null;
+    let currentUser = null;
+
+    // Toast Notification Utility
+    window.showToast = function(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const colors = {
+        success: 'bg-emerald-950/95 border-emerald-500/60 text-emerald-200',
+        error: 'bg-rose-950/95 border-rose-500/60 text-rose-200',
+        info: 'bg-slate-900/95 border-indigo-500/60 text-slate-100'
+      };
+      toast.className = `pointer-events-auto px-4 py-3 rounded-2xl border shadow-2xl text-xs font-bold transition-all duration-300 transform translate-y-0 ${colors[type] || colors.info}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(-8px)';
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    };
+
+    // Persist Control State to LocalStorage AND Firebase Firestore (non-blocking)
+    async function saveControlState() {
+      const payload = {
+        isClaimationOpen: state.isClaimationOpen,
+        isDonationOpen: state.isDonationOpen,
+        updatedAt: Date.now()
+      };
+      // 1. Always save locally first for instant reliability
+      safeStorage.set(LS_SETTINGS_KEY, JSON.stringify(payload));
+      renderUI();
+
+      // 2. Sync to Firestore in background if connected
+      if (db && currentUser) {
+        try {
+          const settingsRef = doc(db, 'artifacts', appId, 'public', 'data', 'app_settings', 'page_controls');
+          await setDoc(settingsRef, payload, { merge: true });
+        } catch (err) {
+          console.warn('Firestore settings sync skipped (local mode active):', err.message);
+        }
+      }
+    }
+
+    // Switch Active Tab ('claim' or 'donate')
+    window.switchPage = function(page) {
+      state.activePage = page;
+      renderUI();
+    };
+
+    // Open Owner Control Modal
+    window.openOwnerModal = function(targetPage = null) {
+      state.requestedTargetPage = targetPage;
+      const modal = document.getElementById('owner-modal');
+      const pinSection = document.getElementById('modal-pin-section');
+      const controlsSection = document.getElementById('modal-controls-section');
+      const feedback = document.getElementById('pin-feedback-msg');
+
+      feedback.classList.add('hidden');
+      modal.classList.remove('hidden');
+
+      if (state.isOwnerUnlocked) {
+        pinSection.classList.add('hidden');
+        controlsSection.classList.remove('hidden');
+      } else {
+        pinSection.classList.remove('hidden');
+        controlsSection.classList.add('hidden');
+        const input = document.getElementById('owner-pin-field');
+        input.value = '';
+        input.type = 'password';
+        document.getElementById('toggle-pin-visibility').textContent = 'Show';
+        setTimeout(() => input.focus(), 80);
+      }
+      updateModalControlButtons();
+    };
+
+    window.closeOwnerModal = function() {
+      document.getElementById('owner-modal').classList.add('hidden');
+    };
+
+    window.togglePinVisibility = function() {
+      const field = document.getElementById('owner-pin-field');
+      const btn = document.getElementById('toggle-pin-visibility');
+      if (field.type === 'password') {
+        field.type = 'text';
+        btn.textContent = 'Hide';
+      } else {
+        field.type = 'password';
+        btn.textContent = 'Show';
+      }
+    };
+
+    // Verify Master PIN (300678190705 ALWAYS works immediately)
+    window.verifyPinAndUnlock = async function() {
+      const inputVal = document.getElementById('owner-pin-field').value.trim();
+      const feedback = document.getElementById('pin-feedback-msg');
+
+      if (inputVal === MASTER_PIN) {
+        state.isOwnerUnlocked = true;
+        feedback.classList.add('hidden');
+        document.getElementById('modal-pin-section').classList.add('hidden');
+        document.getElementById('modal-controls-section').classList.remove('hidden');
+
+        // If user clicked "✅ Enter PIN to Open Claimation/Donation Page" from a locked screen,
+        // automatically unlock that specific requested page while letting them toggle either one!
+        if (state.requestedTargetPage === 'claim' && !state.isClaimationOpen) {
+          state.isClaimationOpen = true;
+          await saveControlState();
+          showToast('✅ PIN Verified! Claimation Page is now OPEN.', 'success');
+        } else if (state.requestedTargetPage === 'donate' && !state.isDonationOpen) {
+          state.isDonationOpen = true;
+          await saveControlState();
+          showToast('✅ PIN Verified! Donation Page is now OPEN.', 'success');
+        } else {
+          showToast('✅ Master PIN Verified! Choose which page to Open or Close.', 'success');
+        }
+
+        updateModalControlButtons();
+        renderUI();
+      } else {
+        feedback.textContent = '❌ Invalid PIN! Please enter the correct 12-digit Owner PIN.';
+        feedback.className = 'text-xs font-bold mt-2 text-rose-400';
+        feedback.classList.remove('hidden');
+        showToast('❌ Wrong PIN entered!', 'error');
+      }
+    };
+
+    // Allow pressing Enter inside PIN field
+    document.getElementById('owner-pin-field').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        verifyPinAndUnlock();
+      }
+    });
+
+    // Toggle Single Page Independently ('claim' or 'donate')
+    window.toggleSinglePage = async function(target) {
+      if (!state.isOwnerUnlocked) {
+        showToast('🔒 Please enter Owner PIN first.', 'error');
+        return;
+      }
+
+      if (target === 'claim') {
+        state.isClaimationOpen = !state.isClaimationOpen;
+        if (state.isClaimationOpen) state.activePage = 'claim';
+        showToast(
+          state.isClaimationOpen ? '🟢 Claimation Page is now OPEN!' : '🔴 Claimation Page is now CLOSED!',
+          state.isClaimationOpen ? 'success' : 'info'
+        );
+      } else if (target === 'donate') {
+        state.isDonationOpen = !state.isDonationOpen;
+        if (state.isDonationOpen) state.activePage = 'donate';
+        showToast(
+          state.isDonationOpen ? '🟢 Donation Page is now OPEN!' : '🔴 Donation Page is now CLOSED!',
+          state.isDonationOpen ? 'success' : 'info'
+        );
+      }
+
+      updateModalControlButtons();
+      await saveControlState();
+    };
+
+    // Convenience Action: Open Both or Close Both
+    window.setBothPages = async function(openAll) {
+      if (!state.isOwnerUnlocked) return;
+      state.isClaimationOpen = openAll;
+      state.isDonationOpen = openAll;
+      updateModalControlButtons();
+      await saveControlState();
+      showToast(
+        openAll ? '🔓 Both Claimation & Donation Pages are now OPEN!' : '🔒 Both pages are now CLOSED!',
+        openAll ? 'success' : 'info'
+      );
+    };
+
+    // Update Modal Button Labels & Colors
+    function updateModalControlButtons() {
+      const claimStatusEl = document.getElementById('ctrl-claim-status');
+      const claimBtnEl = document.getElementById('toggle-claim-btn');
+      const donateStatusEl = document.getElementById('ctrl-donate-status');
+      const donateBtnEl = document.getElementById('toggle-donate-btn');
+
+      if (state.isClaimationOpen) {
+        claimStatusEl.textContent = 'Status: OPEN (Visible to All)';
+        claimStatusEl.className = 'text-[11px] font-extrabold text-emerald-400 pt-0.5';
+        claimBtnEl.textContent = 'CLOSE PAGE';
+        claimBtnEl.className = 'px-4 py-2.5 rounded-xl text-xs font-black transition shadow-md shrink-0 bg-rose-600 hover:bg-rose-500 text-white';
+      } else {
+        claimStatusEl.textContent = 'Status: CLOSED (Locked)';
+        claimStatusEl.className = 'text-[11px] font-extrabold text-rose-400 pt-0.5';
+        claimBtnEl.textContent = 'OPEN PAGE';
+        claimBtnEl.className = 'px-4 py-2.5 rounded-xl text-xs font-black transition shadow-md shrink-0 bg-emerald-600 hover:bg-emerald-500 text-white';
+      }
+
+      if (state.isDonationOpen) {
+        donateStatusEl.textContent = 'Status: OPEN (Visible to All)';
+        donateStatusEl.className = 'text-[11px] font-extrabold text-emerald-400 pt-0.5';
+        donateBtnEl.textContent = 'CLOSE PAGE';
+        donateBtnEl.className = 'px-4 py-2.5 rounded-xl text-xs font-black transition shadow-md shrink-0 bg-rose-600 hover:bg-rose-500 text-white';
+      } else {
+        donateStatusEl.textContent = 'Status: CLOSED (Locked)';
+        donateStatusEl.className = 'text-[11px] font-extrabold text-rose-400 pt-0.5';
+        donateBtnEl.textContent = 'OPEN PAGE';
+        donateBtnEl.className = 'px-4 py-2.5 rounded-xl text-xs font-black transition shadow-md shrink-0 bg-emerald-600 hover:bg-emerald-500 text-white';
+      }
+    }
+
+    // Copy & Claim Redeem Code
+    window.claimCode = async function(id) {
+      if (!state.isClaimationOpen) {
+        showToast('🔒 Claimation Page is locked!', 'error');
+        return;
+      }
+
+      const item = state.codes.find(c => c.id === id);
+      if (!item) return;
+
+      // Copy to clipboard using execCommand fallback (works in all iframes/mobile webviews)
+      try {
+        const tempInput = document.createElement('textarea');
+        tempInput.value = item.code;
+        tempInput.style.position = 'fixed';
+        tempInput.style.opacity = '0';
+        document.body.appendChild(tempInput);
+        tempInput.select();
+        document.execCommand('copy');
+        document.body.removeChild(tempInput);
+      } catch (e) {}
+
+      // Mark as claimed
+      item.status = 'claimed';
+      safeStorage.set(LS_CODES_KEY, JSON.stringify(state.codes));
+      renderUI();
+      showToast(`📋 Copied "${item.code}" & marked as Claimed!`, 'success');
+
+      // Update in Firestore if available
+      if (db && currentUser && !id.startsWith('demo-') && !id.startsWith('local-')) {
+        try {
+          const codeDoc = doc(db, 'artifacts', appId, 'public', 'data', 'redeem_codes', id);
+          await updateDoc(codeDoc, { status: 'claimed', claimedAt: Date.now() });
+        } catch (err) {
+          console.warn('Firestore claim update skipped:', err.message);
+        }
+      }
+    };
+
+    // Handle Donation Form Submission
+    document.getElementById('donation-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!state.isDonationOpen) {
+        showToast('🔒 Donation Page is currently closed by Owner.', 'error');
+        return;
+      }
+
+      const platform = document.getElementById('donate-platform').value;
+      const code = document.getElementById('donate-code').value.trim().toUpperCase();
+      const reward = document.getElementById('donate-reward').value.trim();
+      const donor = document.getElementById('donate-donor').value.trim() || 'Anonymous Hero';
+
+      if (!code || !reward) return;
+
+      const submitBtn = document.getElementById('donate-submit-btn');
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Submitting...';
+
+      const newDrop = {
+        id: 'local-' + Date.now(),
+        platform,
+        code,
+        reward,
+        donor,
+        status: 'available',
+        createdAt: Date.now()
+      };
+
+      // Save locally first so it works offline/instantly
+      state.codes.unshift(newDrop);
+      safeStorage.set(LS_CODES_KEY, JSON.stringify(state.codes));
+
+      // Also save to Firestore if online
+      if (db && currentUser) {
+        try {
+          const colRef = collection(db, 'artifacts', appId, 'public', 'data', 'redeem_codes');
+          await addDoc(colRef, {
+            platform,
+            code,
+            reward,
+            donor,
+            status: 'available',
+            createdAt: Date.now()
+          });
+        } catch (err) {
+          console.warn('Firestore addDoc skipped (saved locally):', err.message);
+        }
+      }
+
+      e.target.reset();
+      submitBtn.disabled = false;
+      submitBtn.textContent = '🚀 Donate Redeem Code Now';
+
+      showToast('🙌 Redeem code donated successfully!', 'success');
+      if (state.isClaimationOpen) {
+        switchPage('claim');
+      } else {
+        renderUI();
+      }
+    });
+
+    // Platform Filter Pill Listeners
+    document.getElementById('platform-filters').addEventListener('click', (e) => {
+      const btn = e.target.closest('.filter-pill');
+      if (!btn) return;
+      state.selectedPlatform = btn.dataset.platform;
+      document.querySelectorAll('.filter-pill').forEach(pill => {
+        if (pill.dataset.platform === state.selectedPlatform) {
+          pill.className = 'filter-pill active px-3.5 py-1.5 rounded-xl text-xs font-bold bg-emerald-600 text-white whitespace-nowrap transition';
+        } else {
+          pill.className = 'filter-pill px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-800/90 text-slate-300 hover:bg-slate-700 whitespace-nowrap transition';
+        }
+      });
+      renderCodesGrid();
+    });
+
+    // Search & Hide Claimed Listeners
+    document.getElementById('search-input').addEventListener('input', (e) => {
+      state.searchQuery = e.target.value.toLowerCase().trim();
+      renderCodesGrid();
+    });
+
+    document.getElementById('hide-claimed-checkbox').addEventListener('change', (e) => {
+      state.hideClaimed = e.target.checked;
+      renderCodesGrid();
+    });
+
+    // Escape HTML to prevent XSS
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // Render Codes Grid
+    function renderCodesGrid() {
+      const grid = document.getElementById('codes-grid');
+      if (!state.isClaimationOpen) {
+        grid.innerHTML = '';
+        return;
+      }
+
+      const filtered = state.codes
+        .filter(item => {
+          if (state.selectedPlatform !== 'All' && item.platform !== state.selectedPlatform) return false;
+          if (state.hideClaimed && item.status === 'claimed') return false;
+          if (state.searchQuery) {
+            const hay = `${item.platform} ${item.reward} ${item.donor} ${item.code}`.toLowerCase();
+            if (!hay.includes(state.searchQuery)) return false;
+          }
+          return true;
+        })
+        .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-full glass-card rounded-2xl p-8 text-center space-y-2">
+            <p class="text-2xl">📭</p>
+            <h4 class="text-sm font-bold text-white">No redeem codes match your filter</h4>
+            <p class="text-xs text-slate-400">Try clearing your search or switching to "All" platforms.</p>
+          </div>
+        `;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(item => {
+        const isAvailable = item.status === 'available';
+        return `
+          <article class="glass-card rounded-2xl p-5 flex flex-col justify-between gap-4 border ${isAvailable ? 'border-emerald-500/25 hover:border-emerald-500/50' : 'border-slate-800 opacity-75'} transition">
+            <div class="space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
+                  ${escapeHtml(item.platform)}
+                </span>
+                <span class="px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider ${isAvailable ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30' : 'bg-slate-800 text-slate-400'}">
+                  ${isAvailable ? '🟢 Available' : '✓ Claimed'}
+                </span>
+              </div>
+
+              <h4 class="text-sm sm:text-base font-extrabold text-white leading-snug">
+                ${escapeHtml(item.reward)}
+              </h4>
+
+              <div class="rounded-xl bg-slate-950/90 border border-slate-800 px-3.5 py-2.5 flex items-center justify-between gap-2">
+                <code class="font-mono-code text-xs sm:text-sm font-bold tracking-wider ${isAvailable ? 'text-emerald-300' : 'text-slate-500 line-through'} select-all">
+                  ${escapeHtml(item.code)}
+                </code>
+              </div>
+            </div>
+
+            <div class="pt-2 border-t border-slate-800/80 flex items-center justify-between gap-2">
+              <span class="text-[11px] text-slate-400 truncate">
+                By <strong class="text-slate-300">${escapeHtml(item.donor || 'Anonymous')}</strong>
+              </span>
+              <button
+                onclick="claimCode('${escapeHtml(item.id)}')"
+                class="px-3.5 py-2 rounded-xl text-xs font-extrabold transition ${isAvailable ? 'bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-md shadow-emerald-500/20' : 'bg-slate-800 hover:bg-slate-700 text-slate-300'}"
+              >
+                ${isAvailable ? '📋 Copy & Claim' : '📋 Copy Again'}
+              </button>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    // Master UI Render Function
+    function renderUI() {
+      // 1. Update Top & Banner Status Badges
+      const claimPill = document.getElementById('banner-claim-pill');
+      const donatePill = document.getElementById('banner-donate-pill');
+      const navClaimBadge = document.getElementById('nav-claim-badge');
+      const navDonateBadge = document.getElementById('nav-donate-badge');
+      const mobClaimBadge = document.getElementById('mob-claim-badge');
+
+      const availableCount = state.codes.filter(c => c.status === 'available').length;
+
+      if (state.isClaimationOpen) {
+        claimPill.textContent = '🟢 Claimation: OPEN';
+        claimPill.className = 'inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
+        navClaimBadge.textContent = availableCount;
+        mobClaimBadge.textContent = availableCount;
+      } else {
+        claimPill.textContent = '🔒 Claimation: CLOSED';
+        claimPill.className = 'inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-rose-500/15 text-rose-300 border border-rose-500/30';
+        navClaimBadge.textContent = '🔒';
+        mobClaimBadge.textContent = '🔒';
+      }
+
+      if (state.isDonationOpen) {
+        donatePill.textContent = '🟢 Donation: OPEN';
+        donatePill.className = 'inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
+        navDonateBadge.textContent = 'OPEN';
+        navDonateBadge.className = 'px-1.5 py-0.5 rounded-full text-[10px] bg-emerald-500/25 text-emerald-300';
+      } else {
+        donatePill.textContent = '🔒 Donation: CLOSED';
+        donatePill.className = 'inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-rose-500/15 text-rose-300 border border-rose-500/30';
+        navDonateBadge.textContent = '🔒';
+        navDonateBadge.className = 'px-1.5 py-0.5 rounded-full text-[10px] bg-rose-500/25 text-rose-300';
+      }
+
+      // 2. Update Metrics
+      document.getElementById('stat-total').textContent = state.codes.length;
+      document.getElementById('stat-available').textContent = availableCount;
+      document.getElementById('stat-claimed').textContent = state.codes.length - availableCount;
+
+      // 3. Switch Active Page Section
+      const pageClaim = document.getElementById('page-claim');
+      const pageDonate = document.getElementById('page-donate');
+      const navClaimBtn = document.getElementById('nav-claim-btn');
+      const navDonateBtn = document.getElementById('nav-donate-btn');
+      const mobClaimBtn = document.getElementById('mob-claim-btn');
+      const mobDonateBtn = document.getElementById('mob-donate-btn');
+
+      if (state.activePage === 'claim') {
+        pageClaim.classList.remove('hidden');
+        pageDonate.classList.add('hidden');
+        navClaimBtn.className = 'px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 bg-emerald-600 text-white shadow-md';
+        navDonateBtn.className = 'px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 text-slate-300 hover:text-white hover:bg-slate-800';
+        mobClaimBtn.className = 'py-2.5 px-2 rounded-xl text-[11px] font-bold bg-emerald-600 text-white flex items-center justify-center gap-1';
+        mobDonateBtn.className = 'py-2.5 px-2 rounded-xl text-[11px] font-bold bg-slate-800 text-slate-300 flex items-center justify-center gap-1';
+      } else {
+        pageDonate.classList.remove('hidden');
+        pageClaim.classList.add('hidden');
+        navDonateBtn.className = 'px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 bg-indigo-600 text-white shadow-md';
+        navClaimBtn.className = 'px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 text-slate-300 hover:text-white hover:bg-slate-800';
+        mobDonateBtn.className = 'py-2.5 px-2 rounded-xl text-[11px] font-bold bg-indigo-600 text-white flex items-center justify-center gap-1';
+        mobClaimBtn.className = 'py-2.5 px-2 rounded-xl text-[11px] font-bold bg-slate-800 text-slate-300 flex items-center justify-center gap-1';
+      }
+
+      // 4. Toggle Locked vs Unlocked Views for Each Page
+      const claimLocked = document.getElementById('claim-locked-view');
+      const claimOpen = document.getElementById('claim-open-view');
+      if (state.isClaimationOpen) {
+        claimLocked.classList.add('hidden');
+        claimOpen.classList.remove('hidden');
+      } else {
+        claimOpen.classList.add('hidden');
+        claimLocked.classList.remove('hidden');
+      }
+
+      const donateLocked = document.getElementById('donate-locked-view');
+      const donateOpen = document.getElementById('donate-open-view');
+      if (state.isDonationOpen) {
+        donateLocked.classList.add('hidden');
+        donateOpen.classList.remove('hidden');
+      } else {
+        donateOpen.classList.add('hidden');
+        donateLocked.classList.remove('hidden');
+      }
+
+      // 5. Render Codes Grid
+      renderCodesGrid();
+    }
+
+    // Initialize Optional Firebase Sync (Non-Blocking with Local Fallback)
+    async function initCloudSync() {
+      const syncDot = document.getElementById('sync-dot');
+      const syncText = document.getElementById('sync-text');
+
+      if (!firebaseConfig) {
+        syncDot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+        syncText.textContent = 'Local Ready';
+        return;
+      }
+
+      try {
+        const app = initializeApp(firebaseConfig);
+        auth = getAuth(app);
+        db = getFirestore(app);
+
+        // RULE 3: Authenticate FIRST before any Firestore operations
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+
+        currentUser = auth.currentUser;
+        if (!currentUser) return;
+
+        syncDot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+        syncText.textContent = 'Live Sync';
+
+        // Listen to shared page_controls document
+        const settingsRef = doc(db, 'artifacts', appId, 'public', 'data', 'app_settings', 'page_controls');
+        onSnapshot(
+          settingsRef,
+          (snap) => {
+            if (snap.exists()) {
+              const data = snap.data();
+              if (typeof data.isClaimationOpen === 'boolean') {
+                state.isClaimationOpen = data.isClaimationOpen;
+              }
+              if (typeof data.isDonationOpen === 'boolean') {
+                state.isDonationOpen = data.isDonationOpen;
+              }
+              safeStorage.set(LS_SETTINGS_KEY, JSON.stringify({
+                isClaimationOpen: state.isClaimationOpen,
+                isDonationOpen: state.isDonationOpen
+              }));
+              updateModalControlButtons();
+              renderUI();
+            }
+          },
+          (err) => {
+            console.warn('Settings snapshot fallback to local:', err.message);
+          }
+        );
+
+        // Listen to shared redeem_codes collection
+        const codesCol = collection(db, 'artifacts', appId, 'public', 'data', 'redeem_codes');
+        const initialSnap = await getDocs(codesCol);
+        if (initialSnap.empty) {
+          for (const item of DEFAULT_CODES) {
+            await addDoc(codesCol, {
+              platform: item.platform,
+              code: item.code,
+              reward: item.reward,
+              donor: item.donor,
+              status: item.status,
+              createdAt: item.createdAt
+            });
+          }
+        }
+
+        onSnapshot(
+          codesCol,
+          (snapshot) => {
+            if (!snapshot.empty) {
+              state.codes = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+              safeStorage.set(LS_CODES_KEY, JSON.stringify(state.codes));
+              renderUI();
+            }
+          },
+          (err) => {
+            console.warn('Codes snapshot fallback to local:', err.message);
+          }
+        );
+      } catch (err) {
+        console.warn('Running in standalone local mode:', err.message);
+        syncDot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+        syncText.textContent = 'Offline Ready';
+      }
+    }
+
+    // Initial Render & Start Cloud Sync
+    renderUI();
+    initCloudSync();
+  </script>
+</body>
+</html>
